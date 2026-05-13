@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ぐーたらママでもできた！PTA自動化</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --pink: #FF6B9D;
+  --yellow: #FFE455;
+  --blue: #4285F4;
+  --green: #34A853;
+  --red: #EA4335;
+  --dark: #1a1a1a;
+  --gray: #666;
+  --light: #f8f8f8;
+  --white: #ffffff;
+  --page-width: 182mm;
+  --page-height: 257mm;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: #ddd;
+  font-family: 'Noto Sans JP', sans-serif;
+  color: var(--dark);
+  padding: 40px 20px;
+}
+
+.book-title {
+  text-align: center;
+  margin-bottom: 40px;
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--dark);
+}
+
+.book-title span { color: var(--pink); }
+
+/* ページ共通 */
+.page {
+  width: var(--page-width);
+  min-height: var(--page-height);
+  background: var(--white);
+  margin: 0 auto 40px;
+  padding: 18mm 16mm;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  position: relative;
+  overflow: hidden;
+  page-break-after: always;
+}
+
+/* ページ番号 */
+.page-num {
+  position: absolute;
+  bottom: 12mm;
+  right: 16mm;
+  font-size: 10px;
+  color: var(--gray);
+  font-family: 'Noto Serif JP', serif;
+}
+
+/* ヘッダーライン */
+.page-header-line {
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(to right, var(--blue), var(--red), var(--yellow), var(--green));
+  margin-bottom: 8mm;
+  border-radius: 2px;
+}
+
+/* 章タイトル */
+.chapter-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--pink);
+  margin-bottom: 3mm;
+  text-transform: uppercase;
+}
+
+.chapter-title {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.3;
+  margin-bottom: 6mm;
+  color: var(--dark);
+}
+
+.chapter-title .accent { color: var(--pink); }
+
+/* 本文 */
+.body-text {
+  font-size: 12px;
+  line-height: 2;
+  color: var(--dark);
+  font-family: 'Noto Serif JP', serif;
+}
+
+.body-text p { margin-bottom: 4mm; }
+
+.body-text strong {
+  font-family: 'Noto Sans JP', sans-serif;
+  font-weight: 700;
+  color: var(--dark);
+}
+
+.body-text .highlight {
+  background: var(--yellow);
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* 区切り線 */
+.divider {
+  width: 40px;
+  height: 3px;
+  background: var(--pink);
+  margin: 5mm 0;
+  border-radius: 2px;
+}
+
+/* コラムボックス */
+.col-box {
+  background: #fff8fb;
+  border-left: 4px solid var(--pink);
+  padding: 4mm 5mm;
+  margin: 4mm 0;
+  border-radius: 0 8px 8px 0;
+}
+
+.col-box-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--pink);
+  margin-bottom: 2mm;
+}
+
+.col-box-text {
+  font-size: 11px;
+  line-height: 1.8;
+  color: var(--dark);
+}
+
+/* 番号付きリスト */
+.num-list {
+  list-style: none;
+  margin: 3mm 0;
+}
+
+.num-list li {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 3mm;
+  font-size: 11px;
+  line-height: 1.7;
+  align-items: flex-start;
+}
+
+.num-list li .num {
+  width: 20px;
+  height: 20px;
+  background: var(--pink);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ポイントボックス */
+.point-box {
+  background: var(--light);
+  border: 2px solid var(--dark);
+  border-radius: 10px;
+  padding: 4mm 5mm;
+  margin: 4mm 0;
+}
+
+.point-box-title {
+  font-size: 12px;
+  font-weight: 900;
+  margin-bottom: 2mm;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.point-box-title::before {
+  content: '✓';
+  width: 18px;
+  height: 18px;
+  background: var(--green);
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+/* プロンプトボックス */
+.prompt-box {
+  background: #1a1a2e;
+  color: #e0e0e0;
+  border-radius: 8px;
+  padding: 4mm 5mm;
+  margin: 4mm 0;
+  font-family: monospace;
+  font-size: 10px;
+  line-height: 1.8;
+}
+
+.prompt-box .prompt-label {
+  font-size: 9px;
+  color: var(--yellow);
+  font-weight: 700;
+  margin-bottom: 2mm;
+  font-family: 'Noto Sans JP', sans-serif;
+  letter-spacing: 0.1em;
+}
+
+/* 図解ボックス */
+.flow-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin: 4mm auto;
+  max-width: 100mm;
+}
+
+.flow-item {
+  background: var(--white);
+  border: 2px solid var(--dark);
+  border-radius: 8px;
+  padding: 3mm 8mm;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  width: 100%;
+  box-shadow: 3px 3px 0 var(--dark);
+}
+
+.flow-item.pink { background: #fff0f5; border-color: var(--pink); box-shadow: 3px 3px 0 var(--pink); }
+.flow-item.blue { background: #f0f5ff; border-color: var(--blue); box-shadow: 3px 3px 0 var(--blue); }
+.flow-item.green { background: #f0fff5; border-color: var(--green); box-shadow: 3px 3px 0 var(--green); }
+.flow-item.yellow { background: #fffbf0; border-color: #f0a500; box-shadow: 3px 3px 0 #f0a500; }
+
+.flow-arrow {
+  font-size: 20px;
+  color: var(--gray);
+  line-height: 1;
+  margin: 1mm 0;
+}
+
+/* この本の使い方 */
+.howto-box {
+  background: linear-gradient(135deg, #fff8fb 0%, #f0f5ff 100%);
+  border: 2px solid var(--dark);
+  border-radius: 16px;
+  padding: 6mm 7mm;
+  margin: 4mm 0;
+}
+
+.howto-step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-bottom: 4mm;
+}
+
+.howto-step:last-child { margin-bottom: 0; }
+
+.howto-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  flex-shrink: 0;
+  border: 2px solid var(--dark);
+}
+
+.howto-content {}
+.howto-step-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--gray);
+  letter-spacing: 0.1em;
+}
+.howto-step-title {
+  font-size: 13px;
+  font-weight: 900;
+  margin-bottom: 1mm;
+}
+.howto-step-desc {
+  font-size: 10px;
+  color: var(--gray);
+  line-height: 1.6;
+}
+
+/* キャプチャプレースホルダー */
+.capture-box {
+  border: 2px dashed #ccc;
+  border-radius: 8px;
+  padding: 4mm;
+  margin: 3mm 0;
+  background: var(--light);
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+}
+
+.capture-item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.capture-num {
+  width: 20px;
+  height: 20px;
+  background: var(--blue);
+  color: white;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+
+.capture-screen {
+  flex: 1;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  height: 16px;
+  display: flex;
+  align-items: center;
+  padding: 0 6px;
+  font-size: 9px;
+  color: var(--gray);
+}
+
+.capture-desc {
+  font-size: 9px;
+  color: var(--gray);
+  width: 50px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* 奥付 */
+.colophon {
+  font-size: 11px;
+  line-height: 2;
+  border-top: 1px solid #ddd;
+  padding-top: 5mm;
+  margin-top: 5mm;
+}
+
+/* QRコードプレースホルダー */
+.qr-box {
+  display: flex;
+  gap: 8mm;
+  align-items: center;
+  background: var(--light);
+  border: 2px solid var(--dark);
+  border-radius: 10px;
+  padding: 5mm;
+  margin: 4mm 0;
+}
+
+.qr-placeholder {
+  width: 25mm;
+  height: 25mm;
+  background: white;
+  border: 2px solid var(--dark);
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  color: var(--gray);
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.qr-text { font-size: 11px; line-height: 1.8; }
+.qr-text strong { font-size: 13px; font-weight: 900; }
+
+/* 4コマプレースホルダー */
+.koma-placeholder {
+  border: 2px solid var(--dark);
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 3mm 0;
+  box-shadow: 4px 4px 0 var(--dark);
+}
+
+.koma-title-bar {
+  background: var(--pink);
+  color: white;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2mm 4mm;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.koma-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--dark);
+}
+
+.koma-cell {
+  background: var(--white);
+  padding: 3mm;
+  min-height: 28mm;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.koma-cell-num {
+  font-size: 9px;
+  font-weight: 900;
+  color: var(--pink);
+  margin-bottom: 1mm;
+}
+
+.koma-cell-scene {
+  font-size: 9px;
+  color: var(--gray);
+  line-height: 1.5;
+  flex: 1;
+}
+
+.koma-cell-serif {
+  background: var(--light);
+  border-radius: 4px;
+  padding: 2mm;
+  font-size: 9px;
+  font-weight: 700;
+  margin-top: 1mm;
+  border-left: 2px solid var(--pink);
+}
+
+.koma-footnote {
+  background: var(--light);
+  padding: 2mm 4mm;
+  font-size: 9px;
+  color: var(--gray);
+  text-align: right;
+}
+
+/* Googleカラーバー */
+.google-bar {
+  display: flex;
+  height: 4px;
+  width: 100%;
+  border-radius: 2px;
+  overflow: hidden;
+  margin: 3mm 0;
+}
+.google-bar div { flex: 1; }
+.gb-blue { background: var(--blue); }
+.gb-red { background: var(--red); }
+.gb-yellow { background: var(--yellow); }
+.gb-green { background: var(--green); }
+
+</style>
+</head>
+<body>
+
+<div class="book-title">📖 <span>ぐーたらママでもできた！PTA自動化</span> — 書籍レイアウトプレビュー</div>
+
+<!-- 1p まえがき① -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">まえがき</div>
+  <div class="chapter-title">私、最初の半年は<br><span class="accent">逆切れしてました。</span></div>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p>AIに向かって、本気で怒ったことがあります。「なんでわからないの」「また違う」「もういい！」</p>
+    <p>PCを閉じて、ため息をついて、お茶を飲んで。そしてまた次の夜、懲りずに開いて。それを半年、繰り返しました。</p>
+    <p>きっかけは、PTAでした。PTAを幼稚園でしていたころ、私の手元にはいつも紙の書類がありました。手書きの名簿、読めない字、毎年ゼロから作り直すPDFの文章。100人にLINEを送って、返信を一件ずつ確認して、また同じ文章を打ち直して。</p>
+    <p>そのうえ仕事もして、子どもの送迎もして、夜ごはんも作って。</p>
+    <p><strong>「これ、絶対どこかで自動化できるはずだ」</strong></p>
+    <p>そう思ったのが、始まりでした。</p>
+  </div>
+  <div class="page-num">1</div>
+</div>
+
+<!-- 2p まえがき② -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="body-text">
+    <p>でも現実は甘くなかった。最初にAIに話しかけたとき、出てきた言葉の意味がわかりませんでした。「スクリプト」「デプロイ」「API」。辞書を引いても、説明がまた難しい言葉で書いてある。</p>
+    <p>コードをコピペしたら動かない。エラーが出る。エラーの意味もわからない。また聞く。また違う答えが来る。そうして気がついたら、深夜の1時でした。そういう夜が、何十回もありました。</p>
+    <p>でも、ある日突然、動いたんです。Googleフォームに誰かが入力した瞬間、自動でメールが飛んでいく。たったそれだけのことなのに、私は一人で「うわっ」と声を上げました。</p>
+    <p>「私、これ作ったんだ」と思ったら、なんだか泣きそうになって。</p>
+    <div class="divider"></div>
+    <p>この本は、そこから10ヶ月かけて私が覚えたことを、ぜんぶ詰め込みました。<strong>「AIにコードを作ってもらって、GASに貼るだけ」</strong>。それだけを、PTAの現場で実際に使った例を通して、順番に説明していきます。</p>
+    <p>逆切れしてた私でもできたんだから、きっと大丈夫です。</p>
+  </div>
+  <div class="page-num">2</div>
+</div>
+
+<!-- 3p この本の使い方 -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">GUIDE</div>
+  <div class="chapter-title">この本の<span class="accent">使い方</span></div>
+  <div class="divider"></div>
+  <div class="howto-box">
+    <div class="howto-step">
+      <div class="howto-icon" style="background:#fff0f5;">😂</div>
+      <div class="howto-content">
+        <div class="howto-step-label">STEP 1</div>
+        <div class="howto-step-title">4コマを読む</div>
+        <div class="howto-step-desc">「あるある！」と笑いながら読んでください。各章の前に入っています。</div>
+      </div>
+    </div>
+    <div class="howto-step">
+      <div class="howto-icon" style="background:#f0f5ff;">📊</div>
+      <div class="howto-content">
+        <div class="howto-step-label">STEP 2</div>
+        <div class="howto-step-title">図解で仕組みを理解する</div>
+        <div class="howto-step-desc">矢印図で流れを確認。「なるほど、こういう仕組みか」とわかるだけでOK。</div>
+      </div>
+    </div>
+    <div class="howto-step">
+      <div class="howto-icon" style="background:#f0fff5;">📱</div>
+      <div class="howto-content">
+        <div class="howto-step-label">STEP 3</div>
+        <div class="howto-step-title">QRコードから特典サイトへ</div>
+        <div class="howto-step-desc">実際の操作手順・動画・コードは無料特典サイトで解説しています。</div>
+      </div>
+    </div>
+  </div>
+  <div class="google-bar"><div class="gb-blue"></div><div class="gb-red"></div><div class="gb-yellow"></div><div class="gb-green"></div></div>
+  <div class="col-box">
+    <div class="col-box-title">💡 この本だけで完結しなくて大丈夫！</div>
+    <div class="col-box-text">本は「全体像をつかむ」ためのものです。細かい操作手順は特典サイトの動画でわかりやすく解説しています。まず読んで、「やってみよう」と思ったらサイトへGO！</div>
+  </div>
+  <div class="page-num">3</div>
+</div>
+
+<!-- 4p 個人情報コラム -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">COLUMN 🔒</div>
+  <div class="chapter-title">GASで個人情報を扱うとき<br><span class="accent">知っておきたい3つのこと</span></div>
+  <div class="divider"></div>
+  <div class="col-box">
+    <div class="col-box-title">① AIに個人情報を貼り付けない</div>
+    <div class="col-box-text">chatGPTにコードを作ってもらうとき、実際の名前・住所・電話番号を入力しないでください。練習のときは必ず<strong>ダミーデータ（架空の情報）</strong>を使いましょう。本書の実習はすべてダミーデータで進めます。</div>
+  </div>
+  <div class="col-box">
+    <div class="col-box-title">② GASのデータはGoogleの外に出ない</div>
+    <div class="col-box-text">GASで処理したデータはGoogleのサーバー内で完結します。スプレッドシートの名簿がインターネット上に公開されるわけではありません。（外部サービスにデータを送る処理を書いた場合は例外です）</div>
+  </div>
+  <div class="col-box">
+    <div class="col-box-title">③ スプレッドシートの「共有設定」に要注意</div>
+    <div class="col-box-text">「リンクを知っている全員が閲覧可能」に設定すると、URLさえわかれば誰でも開けてしまいます。名簿など個人情報を含むシートは必ず<strong>「特定のユーザーのみ」</strong>に共有範囲を絞りましょう。</div>
+  </div>
+  <div class="page-num">4</div>
+</div>
+
+<!-- 5p 4コマ①② -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="koma-placeholder">
+    <div class="koma-title-bar">① AIに逆切れする主婦</div>
+    <div class="koma-grid">
+      <div class="koma-cell"><div class="koma-cell-num">1コマ目</div><div class="koma-cell-scene">夜23時。パソコンの前。やる気満々。時計が見える。</div><div class="koma-cell-serif">「よし！コピペした！」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">2コマ目</div><div class="koma-cell-scene">画面に赤いエラー文字。TypeError: Cannot read...</div><div class="koma-cell-serif">「…？」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">3コマ目</div><div class="koma-cell-scene">画面に向かって怒っている。AI吹き出し「申し訳ありません。以下の——」</div><div class="koma-cell-serif">「なんでエラーが出るの！？」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">4コマ目</div><div class="koma-cell-scene">PCを閉じてうなだれている。時計は深夜1時。</div><div class="koma-cell-serif">「もういい！！」</div></div>
+    </div>
+    <div class="koma-footnote">※翌日また開きました</div>
+  </div>
+  <div style="margin-top:4mm"></div>
+  <div class="koma-placeholder">
+    <div class="koma-title-bar">② 共有設定ミスって全員に見えた</div>
+    <div class="koma-grid">
+      <div class="koma-cell"><div class="koma-cell-num">1コマ目</div><div class="koma-cell-scene">スプレッドシートで名簿完成。ドヤ顔。</div><div class="koma-cell-serif">「名簿できた！みんなに共有しよ！」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">2コマ目</div><div class="koma-cell-scene">確認せずそのまま送信。画面に小さく「リンクを知っている全員が閲覧できます」</div><div class="koma-cell-serif">「えいっ！」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">3コマ目</div><div class="koma-cell-scene">スマホに通知。知らない人からメッセージ。</div><div class="koma-cell-serif">「あの…名簿、全部見えてるんですけど」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">4コマ目</div><div class="koma-cell-scene">真っ青になってパソコンに向かっている。</div><div class="koma-cell-serif">「ひぃぃぃ！！」</div></div>
+    </div>
+    <div class="koma-footnote">※共有設定は必ず確認しましょう</div>
+  </div>
+  <div class="page-num">5</div>
+</div>
+
+<!-- 6p 第0章① -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第0章</div>
+  <div class="chapter-title">GASって<span class="accent">何？</span><br>なぜ無料か</div>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p>GASとは「Google Apps Script」の略です。Googleが無料で提供しているプログラミング環境で、GmailやGoogleスプレッドシート、Googleフォームなどを自動で動かすことができます。</p>
+    <p>むずかしそうな名前ですが、使う場所はいつものGoogleスプレッドシートの中。特別なソフトをインストールする必要はありません。</p>
+  </div>
+  <div class="point-box">
+    <div class="point-box-title">この本はプログラミングを学ぶ本ではありません</div>
+    <div class="col-box-text" style="font-size:11px;line-height:1.8;">コードの意味を理解する必要はないです。ChatGPTにお願いしてコードを作ってもらって、GASに貼るだけ。それだけで自動化できます。プログラミングの知識ゼロでも大丈夫なんです。</div>
+  </div>
+  <div class="body-text">
+    <p><strong>どこで使うの？</strong></p>
+  </div>
+  <ul class="num-list">
+    <li><div class="num">1</div><div>Googleスプレッドシートを開く</div></li>
+    <li><div class="num">2</div><div>上のメニューから「拡張機能」をクリック</div></li>
+    <li><div class="num">3</div><div>「Apps Script」を選ぶ</div></li>
+  </ul>
+  <div class="body-text">
+    <p>たったこれだけで、GASの画面が開きます。</p>
+    <p><strong>なぜ無料なの？</strong></p>
+    <p>GoogleはGmailやスプレッドシートをたくさんの人に使ってほしい。だからそれをもっと便利にするGASも無料で提供しています。Googleアカウントさえあれば、今日から使えます。</p>
+  </div>
+  <div class="page-num">6</div>
+</div>
+
+<!-- 7p 第0章② -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第0章</div>
+  <div class="chapter-title">chatGPT×GASの<span class="accent">4ステップ</span></div>
+  <div class="divider"></div>
+  <div class="body-text"><p>むずかしいことは何もありません。この本でやることは、ぜんぶこの4ステップで完結します。</p></div>
+  <ul class="num-list">
+    <li><div class="num" style="background:var(--blue);">1</div><div><strong>日本語でchatGPTに頼む</strong><br>「○○したい。GASのコードを書いてください」と日本語で入力するだけです。</div></li>
+    <li><div class="num" style="background:var(--red);">2</div><div><strong>コードが出てくる</strong><br>chatGPTがコードを作ってくれます。意味がわからなくても大丈夫。全部コピーしてください。</div></li>
+    <li><div class="num" style="background:var(--yellow);color:#333;">3</div><div><strong>GASに貼り付ける</strong><br>「拡張機能」→「Apps Script」を開いて、真ん中の画面にペーストします。最初から書いてある文字は全部消してから貼ってください。</div></li>
+    <li><div class="num" style="background:var(--green);">4</div><div><strong>▶を押す</strong><br>上にある三角のボタンを押したら完了です。「承認しますか？」が出たら「許可する」を押すだけ。</div></li>
+  </ul>
+  <div class="col-box">
+    <div class="col-box-title">💡 エラーが出ても大丈夫！</div>
+    <div class="col-box-text">赤い文字でエラーが出たら、そのエラー文をchatGPTにコピペするだけ。ほぼ100%、解決してくれます。エラーはバグじゃなくて「ここを直して」というメッセージです。</div>
+  </div>
+  <div class="page-num">7</div>
+</div>
+
+<!-- 8p 図解A＋キャプチャ -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第0章 図解</div>
+  <div class="chapter-title">自動化までの<span class="accent">流れ</span></div>
+  <div class="flow-box">
+    <div class="flow-item blue">💬 chatGPTに日本語で頼む</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item yellow">📋 コードが出てくる</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item pink">📝 GASに貼り付ける</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item green">▶ を押す → 自動化完了！ 🎉</div>
+  </div>
+  <div class="divider"></div>
+  <div class="chapter-label" style="margin-top:3mm;">GAS画面の見方</div>
+  <div class="capture-box">
+    <div class="capture-item"><div class="capture-num">①</div><div class="capture-screen">プロジェクト名</div><div class="capture-desc">名前をつける</div></div>
+    <div class="capture-item"><div class="capture-num">②</div><div class="capture-screen">コード貼付エリア（function...）</div><div class="capture-desc">ここに貼る</div></div>
+    <div class="capture-item"><div class="capture-num">③</div><div class="capture-screen">▶ 実行ボタン</div><div class="capture-desc">押すだけ</div></div>
+    <div class="capture-item"><div class="capture-num">④</div><div class="capture-screen">🕐 トリガー設定</div><div class="capture-desc">自動実行設定</div></div>
+    <div class="capture-item"><div class="capture-num">⑤</div><div class="capture-screen">実行ログ</div><div class="capture-desc">エラーはここ</div></div>
+  </div>
+  <div class="page-num">8</div>
+</div>
+
+<!-- 9p 第1章① -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第1章</div>
+  <div class="chapter-title">100人へのLINE連絡を<span class="accent">自動返信</span>に変える</div>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p><strong>毎年2月、あの地獄が来る</strong></p>
+    <p>「来週の総会のご案内です。出欠をご連絡ください」このメッセージを100人分のLINEに、一件ずつコピペして送っていました。100回コピペ、100回送信。途中で誰かにメッセージが来たりして、どこまで送ったかわからなくなる。また最初からやり直し。所要時間、約2時間。</p>
+    <p><strong>この作業、全部なくせます。</strong></p>
+  </div>
+  <ul class="num-list">
+    <li><div class="num">1</div><div>Googleフォームで出欠確認フォームを作る（5分）</div></li>
+    <li><div class="num">2</div><div>フォームのリンクをLINEで一斉送信（1回だけコピペ）</div></li>
+    <li><div class="num">3</div><div>回答が届いたら自動でスプレッドシートに集まる</div></li>
+    <li><div class="num">4</div><div>GASで「回答ありがとうございます」の自動返信メールを設定する</div></li>
+  </ul>
+  <div class="point-box">
+    <div class="point-box-title">100回のコピペが1回になります</div>
+    <div class="col-box-text" style="font-size:11px;">返信の集計も自動。未回答者リストも自動で出せます。</div>
+  </div>
+  <div class="page-num">9</div>
+</div>
+
+<!-- 10p 第1章② -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第1章</div>
+  <div class="chapter-title">自動返信の<span class="accent">仕組み</span></div>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p><strong>フォームの作り方</strong></p>
+  </div>
+  <ul class="num-list">
+    <li><div class="num">1</div><div>Googleドライブを開いて「新規作成」→「Googleフォーム」</div></li>
+    <li><div class="num">2</div><div>タイトルを入力（例：「5月役員会　出欠確認」）</div></li>
+    <li><div class="num">3</div><div>質問を追加する（名前・出欠・連絡事項）</div></li>
+    <li><div class="num">4</div><div>右上の送信ボタンからリンクをコピー→LINEのグループに貼り付けるだけ</div></li>
+  </ul>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p><strong>GASで自動返信メールを設定する</strong></p>
+    <p>フォームに回答があったとき、自動で「受け取りました」メールを送る仕組みです。</p>
+    <p>トリガー設定がポイントです。コードを貼っただけでは自動化は動きません。GASエディタの左サイドバーの時計マーク→「トリガーを追加」→イベントの種類を「フォーム送信時」に設定するだけです。</p>
+    <p>これで誰かがフォームを送信するたびに自動でメールが飛びます。100人全員に個別返信する必要がなくなります。</p>
+  </div>
+  <div class="page-num">10</div>
+</div>
+
+<!-- 11p 第1章③ -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第1章</div>
+  <div class="chapter-title">chatGPT<span class="accent">プロンプト例</span></div>
+  <div class="divider"></div>
+  <div class="body-text"><p>このままchatGPTにコピペして使えます。</p></div>
+  <div class="prompt-box">
+    <div class="prompt-label">📋 基本プロンプト</div>
+    Googleフォームに回答が送信されたとき、回答者のメールアドレスに「回答ありがとうございます」という件名でGmailを自動送信するGASのコードを書いてください。回答者の名前も取得してメールに入れてください。トリガーはフォーム送信時に設定してください。
+  </div>
+  <div class="prompt-box">
+    <div class="prompt-label">🔧 エラーが出たときのプロンプト</div>
+    以下のエラーが出ました。修正したコードを出してください。（エラー文字をそのまま貼る）
+  </div>
+  <div class="prompt-box">
+    <div class="prompt-label">❓ トリガー設定がわからないとき</div>
+    GASのトリガーを「フォーム送信時」に設定する方法を教えてください。スクリーンショット付きで説明してくれると嬉しいです。
+  </div>
+  <div class="page-num">11</div>
+</div>
+
+<!-- 12p 図解B -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第1章 図解</div>
+  <div class="chapter-title">フォーム→<span class="accent">自動返信</span>の流れ</div>
+  <div class="flow-box">
+    <div class="flow-item blue">📱 参加者がフォームにメールアドレスを入力・送信</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item yellow">📊 スプレッドシートに自動記録</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item pink">⚙️ GASが「フォームが送信された！」と気づく</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item green">✉️「申し込みありがとうございます」メール自動送信！</div>
+  </div>
+  <div class="page-num">12</div>
+</div>
+
+<!-- 13〜16p キャプチャページ（プレースホルダー） -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第1章 画面説明</div>
+  <div class="chapter-title">フォーム<span class="accent">作成画面</span></div>
+  <div style="border:2px dashed #ccc;border-radius:8px;padding:8mm;margin:4mm 0;text-align:center;color:var(--gray);min-height:60mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;">
+    <div style="font-size:32px;">📸</div>
+    <div style="font-size:12px;font-weight:700;">Googleフォーム作成画面のキャプチャ</div>
+    <div style="font-size:10px;">ここにスクリーンショットを配置してください</div>
+  </div>
+  <div class="col-box"><div class="col-box-text">「新規作成」→「Googleフォーム」で開く画面です。質問を追加してフォームを作ります。</div></div>
+  <div class="page-num">13</div>
+</div>
+
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第1章 画面説明</div>
+  <div class="chapter-title">スプレッドシート<span class="accent">自動集約画面</span></div>
+  <div style="border:2px dashed #ccc;border-radius:8px;padding:8mm;margin:4mm 0;text-align:center;color:var(--gray);min-height:60mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;">
+    <div style="font-size:32px;">📸</div>
+    <div style="font-size:12px;font-weight:700;">スプレッドシート自動集約画面のキャプチャ</div>
+    <div style="font-size:10px;">ここにスクリーンショットを配置してください</div>
+  </div>
+  <div class="col-box"><div class="col-box-text">フォームに回答が届くと、自動でスプレッドシートにデータが集まります。</div></div>
+  <div class="page-num">14</div>
+</div>
+
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第1章 画面説明</div>
+  <div class="chapter-title">GASコード<span class="accent">貼付画面</span></div>
+  <div style="border:2px dashed #ccc;border-radius:8px;padding:8mm;margin:4mm 0;text-align:center;color:var(--gray);min-height:60mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;">
+    <div style="font-size:32px;">📸</div>
+    <div style="font-size:12px;font-weight:700;">GASエディタにコードを貼付した画面のキャプチャ</div>
+    <div style="font-size:10px;">ここにスクリーンショットを配置してください</div>
+  </div>
+  <div class="col-box"><div class="col-box-text">chatGPTのコードをここに貼り付けます。最初からある文字は全部消してから貼ってください。</div></div>
+  <div class="page-num">15</div>
+</div>
+
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第1章 画面説明</div>
+  <div class="chapter-title">Gmail<span class="accent">受信確認画面</span></div>
+  <div style="border:2px dashed #ccc;border-radius:8px;padding:8mm;margin:4mm 0;text-align:center;color:var(--gray);min-height:60mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;">
+    <div style="font-size:32px;">📸</div>
+    <div style="font-size:12px;font-weight:700;">Gmail受信確認画面のキャプチャ</div>
+    <div style="font-size:10px;">ここにスクリーンショットを配置してください</div>
+  </div>
+  <div class="col-box"><div class="col-box-text">「申し込みありがとうございます」のメールが届いた画面です。これが自動で送られます。</div></div>
+  <div class="page-num">16</div>
+</div>
+
+<!-- 17p 4コマ③ -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="koma-placeholder">
+    <div class="koma-title-bar">③ 深夜に返信メールを送る係</div>
+    <div class="koma-grid">
+      <div class="koma-cell"><div class="koma-cell-num">1コマ目</div><div class="koma-cell-scene">深夜、スマホに通知。疲れた顔で同じ文章を打ち始める。</div><div class="koma-cell-serif">「また来た…」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">2コマ目</div><div class="koma-cell-scene">また通知。また同じ文章を打つ。</div><div class="koma-cell-serif">「また来た…」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">3コマ目</div><div class="koma-cell-scene">また通知。目がうつろ。また打つ。</div><div class="koma-cell-serif">「また来た…」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">4コマ目</div><div class="koma-cell-scene">朝になっている。机で寝落ちしている。スマホに未読100件。</div><div class="koma-cell-serif">（寝落ち中…）</div></div>
+    </div>
+    <div class="koma-footnote">※自動返信にしたら全部解決しました</div>
+  </div>
+  <div class="page-num">17</div>
+</div>
+
+<!-- 18p 第2章① -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第2章</div>
+  <div class="chapter-title">スマホ入力→残数2個以下で<span class="accent">自動発注メール</span></div>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p><strong>「また誰も発注してない」問題</strong></p>
+    <p>PTAで備品管理をしていると、こんなことが起きます。コピー用紙がなくなった。誰が発注したかわからない。また私が買いに行くの？…。</p>
+    <p>スマホのフォームで在庫数を入力するだけで、残数が2個以下になったら自動で発注メールが飛ぶ仕組みを作りました。それから「また誰も発注してない」はなくなりました。</p>
+  </div>
+  <div class="flow-box" style="max-width:100%;">
+    <div class="flow-item blue" style="font-size:10px;">📱 スマホのフォームで入庫数・出庫数を入力</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item yellow" style="font-size:10px;">📊 スプレッドシートが自動で残数を計算（入庫−出庫＝残数）</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item pink" style="font-size:10px;">⚙️ 残数が2以下になったらGASが気づく</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item green" style="font-size:10px;">✉️ 自動でGmailから発注メールが飛ぶ！</div>
+  </div>
+  <div class="page-num">18</div>
+</div>
+
+<!-- 19p 第2章② -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第2章</div>
+  <div class="chapter-title">残数チェック→<span class="accent">自動発注</span>＋プロンプト例</div>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p><strong>トリガーは時間で設定する</strong></p>
+    <p>第1章の「フォーム送信時」と違って、こちらは「毎朝8時に自動チェック」のトリガーを設定します。誰が入力しなくても、毎朝スプレッドシートを自動で確認してくれます。</p>
+  </div>
+  <div class="prompt-box">
+    <div class="prompt-label">📋 コピペで使えるプロンプト</div>
+    Googleスプレッドシートで在庫を管理しています。B列の残数が2以下になったら、A列の品目名を件名に入れてGmailで発注メールを送るGASのコードを書いてください。毎朝8時に自動でチェックするトリガーの設定方法も教えてください。
+  </div>
+  <div class="page-num">19</div>
+</div>
+
+<!-- 20p 図解C -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第2章 図解</div>
+  <div class="chapter-title">フォーム→残数チェック→<span class="accent">自動発注</span></div>
+  <div class="flow-box">
+    <div class="flow-item blue">📱 スマホでフォームに在庫数を入力</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item yellow">📊 スプレッドシートで残数を自動計算</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item pink">⚠️ 残数が2以下になった！</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item green">✉️「発注が必要です」メール自動送信！</div>
+  </div>
+  <div class="page-num">20</div>
+</div>
+
+<!-- 21p キャプチャ スマホ -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第2章 画面説明</div>
+  <div class="chapter-title">スマホ<span class="accent">フォーム入力画面</span></div>
+  <div style="border:2px dashed #ccc;border-radius:8px;padding:8mm;margin:4mm 0;text-align:center;color:var(--gray);min-height:60mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;">
+    <div style="font-size:32px;">📸</div>
+    <div style="font-size:12px;font-weight:700;">スマホでフォームを入力している画面のキャプチャ</div>
+    <div style="font-size:10px;">ここにスクリーンショットを配置してください</div>
+  </div>
+  <div class="col-box"><div class="col-box-text">スマホからGoogleフォームを開いて在庫数を入力します。これだけで自動的にスプレッドシートに記録されます。</div></div>
+  <div class="page-num">21</div>
+</div>
+
+<!-- 22p キャプチャ Gmail発注 -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第2章 画面説明</div>
+  <div class="chapter-title">Gmail<span class="accent">発注メール受信画面</span></div>
+  <div style="border:2px dashed #ccc;border-radius:8px;padding:8mm;margin:4mm 0;text-align:center;color:var(--gray);min-height:60mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4mm;">
+    <div style="font-size:32px;">📸</div>
+    <div style="font-size:12px;font-weight:700;">Gmailに発注メールが届いた画面のキャプチャ</div>
+    <div style="font-size:10px;">ここにスクリーンショットを配置してください</div>
+  </div>
+  <div class="col-box"><div class="col-box-text">残数が2以下になると、自動でこのメールが届きます。もう買い忘れはありません。</div></div>
+  <div class="page-num">22</div>
+</div>
+
+<!-- 23p 4コマ④ -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="koma-placeholder">
+    <div class="koma-title-bar">④ コピー用紙がなくなってた朝</div>
+    <div class="koma-grid">
+      <div class="koma-cell"><div class="koma-cell-num">1コマ目</div><div class="koma-cell-scene">印刷しようとしたら用紙がない。</div><div class="koma-cell-serif">「あれ、コピー用紙がない！」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">2コマ目</div><div class="koma-cell-scene">他の役員に聞く。誰も知らない。</div><div class="koma-cell-serif">「誰か発注した？」「知らない…」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">3コマ目</div><div class="koma-cell-scene">困り果てている。</div><div class="koma-cell-serif">「また私が買いに行くの…？」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">4コマ目</div><div class="koma-cell-scene">スマホに通知が来ていた。自動発注メールが昨日飛んでいた。</div><div class="koma-cell-serif">「あ、もう発注されてた」</div></div>
+    </div>
+    <div class="koma-footnote">※在庫2個以下で自動でメールが飛びます</div>
+  </div>
+  <div class="page-num">23</div>
+</div>
+
+<!-- 24p 第3章① -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第3章</div>
+  <div class="chapter-title">chatGPTで<span class="accent">自走する技術</span></div>
+  <div class="divider"></div>
+  <div class="body-text"><p><strong>プロンプトパターン集</strong></p><p>このパターンを覚えれば、あとは応用するだけです。</p></div>
+  <div class="prompt-box">
+    <div class="prompt-label">📋 基本パターン</div>
+    ○○したい。△△するGASのコードを書いてください。
+  </div>
+  <div class="prompt-box">
+    <div class="prompt-label">📋 条件を加えるパターン</div>
+    Googleスプレッドシートの○○が△△になったとき、□□するGASのコードを書いてください。
+  </div>
+  <div class="prompt-box">
+    <div class="prompt-label">📋 自動実行を加えるパターン</div>
+    ○○するGASのコードを書いてください。毎朝8時に自動で実行するトリガーの設定方法も教えてください。
+  </div>
+  <div class="page-num">24</div>
+</div>
+
+<!-- 25p 第3章② -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第3章</div>
+  <div class="chapter-title">エラーが出たときの<span class="accent">対処法</span></div>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p>エラーが出ても焦らなくて大丈夫です。やることは1つだけです。</p>
+  </div>
+  <div class="prompt-box">
+    <div class="prompt-label">🔧 エラー対処プロンプト（コピペ用）</div>
+    以下のエラーが出ました。原因と修正したコードを教えてください。
+    （エラーメッセージをそのままここに貼る）
+  </div>
+  <div class="body-text" style="margin-top:3mm;">
+    <p>実行ログに表示される赤い文字をそのままコピーして貼るだけです。chatGPTがほぼ100%解決してくれます。</p>
+  </div>
+  <div class="page-num">25</div>
+</div>
+
+<!-- 26p 図解D -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">第3章 図解</div>
+  <div class="chapter-title">エラー対処の<span class="accent">流れ</span></div>
+  <div class="flow-box">
+    <div class="flow-item pink">❌ エラーが出た！</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item blue">📋 実行ログの赤い文字をコピーする</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item yellow">💬 chatGPTに「このエラーを直して」と貼り付ける</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item pink">📝 修正コードが出てくる</div>
+    <div class="flow-arrow">↓</div>
+    <div class="flow-item green">✅ GASに貼り直す → 解決！</div>
+  </div>
+  <div class="page-num">26</div>
+</div>
+
+<!-- 27p あとがき① -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">あとがき</div>
+  <div class="chapter-title">仕組みを作る側に<span class="accent">なった話</span></div>
+  <div class="divider"></div>
+  <div class="body-text">
+    <p>最後まで読んでくださって、ありがとうございます。</p>
+    <p>私は40代、小学生の子どもを育てながら自営業をしています。仕事、子どもの送迎、夜ごはん、そしてPTA。タイムラインは常にギリギリでした。</p>
+    <p>そんな私が「GAS」という言葉に出会ったのは、幼稚園のPTAで同じ作業を何度も繰り返していたときでした。深夜に逆切れして、翌朝また開いて。それを半年繰り返しました。</p>
+    <p>その全部が、この本になりました。</p>
+  </div>
+  <div class="page-num">27</div>
+</div>
+
+<!-- 28p あとがき② -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="body-text">
+    <p>この本は、朝5時に起きて作りました。子どもが起きる前の15分。毎日それだけを続けて、数ヶ月かけて書き上げました。完璧じゃないです。でも、私にとっては精一杯の一冊です。</p>
+    <p>同じように忙しいあなたに、この本が少しでも届けばうれしいです。</p>
+    <div class="divider"></div>
+    <p>まず1つだけやってみてください。逆切れしても大丈夫です。私もそうでした。</p>
+    <p><strong>逆切れしてた40代の私でもできたんだから、きっと大丈夫です。</strong></p>
+  </div>
+  <div class="page-num">28</div>
+</div>
+
+<!-- 29p 4コマ⑤ -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="koma-placeholder">
+    <div class="koma-title-bar">⑤ この本、私が作ったんだ</div>
+    <div class="koma-grid">
+      <div class="koma-cell"><div class="koma-cell-num">1コマ目</div><div class="koma-cell-scene">本が届いた。子どもが近づいてくる。</div><div class="koma-cell-serif">「ママ、これなに？」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">2コマ目</div><div class="koma-cell-scene">子どもが本をパラパラめくっている。</div><div class="koma-cell-serif">「ママが作った本だよ」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">3コマ目</div><div class="koma-cell-scene">子どもがにっこり笑う。</div><div class="koma-cell-serif">「すごーい！」</div></div>
+      <div class="koma-cell"><div class="koma-cell-num">4コマ目</div><div class="koma-cell-scene">主婦がニコニコしている。心の声。</div><div class="koma-cell-serif">「深夜に逆切れしてたとは言えなかった」</div></div>
+    </div>
+    <div class="koma-footnote">※それでも、やればできました</div>
+  </div>
+  <div class="page-num">29</div>
+</div>
+
+<!-- 30p 無料特典 -->
+<div class="page">
+  <div class="page-header-line"></div>
+  <div class="chapter-label">🎁 無料特典</div>
+  <div class="chapter-title">特典サイトで<span class="accent">手順を動画解説！</span></div>
+  <div class="divider"></div>
+  <div class="body-text"><p>本書で紹介した自動化の詳しい操作手順・GASコード・動画解説は特典サイトで無料公開しています。</p></div>
+  <div class="qr-box">
+    <div class="qr-placeholder">QRコード<br>ここに配置</div>
+    <div class="qr-text">
+      <strong>特典サイトでできること</strong><br>
+      ✅ 申し込みフォーム自動返信の手順動画<br>
+      ✅ 在庫管理自動発注の手順動画<br>
+      ✅ GASコードのコピペ用テンプレート<br>
+      ✅ プロンプトテンプレート集PDF
+    </div>
+  </div>
+  <div class="col-box">
+    <div class="col-box-text">QRコードを読み取るか、GitHubのURLに直接アクセスしてください。すべて無料でご利用いただけます。</div>
+  </div>
+  <div class="page-num">30</div>
+</div>
+
+<!-- 31p 奥付 -->
+<div class="page">
+  <div style="flex:1;"></div>
+  <div style="margin-top:auto;">
+    <div class="google-bar"><div class="gb-blue"></div><div class="gb-red"></div><div class="gb-yellow"></div><div class="gb-green"></div></div>
+    <div class="colophon">
+      <div style="font-size:16px;font-weight:900;margin-bottom:4mm;">ぐーたらママでもできた！PTA自動化</div>
+      <div>発行日　2026年6月7日</div>
+      <div>著　者　若林 朋凜</div>
+      <div>連絡先　（SNSアカウントを記入）</div>
+      <div style="margin-top:3mm;">無料特典サイト　（URLを記入）</div>
+      <div style="margin-top:3mm;font-size:10px;color:var(--gray);">本書の無断転載・複製を禁じます。<br>© 2026 若林 朋凜</div>
+    </div>
+  </div>
+  <div class="page-num">31</div>
+</div>
+
+<!-- 32p 白紙 -->
+<div class="page" style="display:flex;align-items:center;justify-content:center;">
+  <div style="color:#eee;font-size:12px;">（白紙）</div>
+  <div class="page-num">32</div>
+</div>
+
+</body>
+</html>
